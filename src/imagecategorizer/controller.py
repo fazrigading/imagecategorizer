@@ -1,9 +1,9 @@
 import os
 
-from image_categorizer import metadata
-from image_categorizer import settings as settings_mod
-from image_categorizer.categorizer import Categorizer
-from image_categorizer.model import IMG_EXTS, SessionModel
+from imagecategorizer import metadata
+from imagecategorizer import settings as settings_mod
+from imagecategorizer.categorizer import Categorizer
+from imagecategorizer.model import IMG_EXTS, SessionModel
 
 
 class Controller:

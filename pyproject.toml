@@ -1,23 +1,28 @@
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "imagecategorizer"
-description = "Fast single-image triage for classification datasets"
+version = "1.0.0"
+description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.10"
-dependencies = ["flet>=1.0", "Pillow>=10"]
-dynamic = ["version"]
+authors = [
+    { name = "Fazri Gading", email = "fazrigading@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "flet>=1.2.3",
+    "Pillow>=10"
+]
 
 [project.scripts]
-imagecategorizer = "image_categorizer.__main__:main"
+imagecategorizer = "imagecategorizer:main"
 
-[tool.setuptools.dynamic]
-version = { attr = "image_categorizer.__version__" }
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
 
-[tool.setuptools.packages.find]
-include = ["image_categorizer*"]
+[dependency-groups]
+dev = [
+    "flet-mcp>=1.2.3",
+]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+[tool.flet.linux]
+impeller = false

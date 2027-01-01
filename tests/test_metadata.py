@@ -1,6 +1,6 @@
 from PIL import Image
 
-from image_categorizer.metadata import describe
+from imagecategorizer.metadata import describe
 
 
 def test_describe_simple_png(tmp_path):

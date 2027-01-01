@@ -1,10 +1,13 @@
+import os
 import sys
 
 
 def main():
-    from image_categorizer.ui.app import main_page
+    from imagecategorizer.ui.app import main_page
 
     web = "--web" in sys.argv[1:]
+    if not web and sys.platform == "linux":
+        os.environ.setdefault("FLET_NO_IMPELLER", "true")
     import flet as ft
 
     ft.run(

@@ -4,20 +4,20 @@
 
 **Goal:** Rewrite the imagecategorizer UI entirely on Flet 1.x (desktop + web from one codebase), keeping the pure triage core and modernizing the look.
 
-**Architecture:** Pure-logic modules (`model.py`, `categorizer.py`, `metadata.py`) stay untouched; `settings.py` is rewritten with a new JSON schema; Tkinter `app.py`/`viewer.py` are deleted; a new `image_categorizer/ui/` package holds a framework-free `controller.py` plus Flet views. Package entry `image_categorizer/__main__.py` calls `ft.run`; root `main.py` is the PyInstaller/`flet pack` launcher.
+**Architecture:** Pure-logic modules (`model.py`, `categorizer.py`, `metadata.py`) stay untouched; `settings.py` is rewritten with a new JSON schema; Tkinter `app.py`/`viewer.py` are deleted; a new `imagecategorizer/ui/` package holds a framework-free `controller.py` plus Flet views. Package entry `imagecategorizer/__main__.py` calls `ft.run`; root `main.py` is the PyInstaller/`flet pack` launcher.
 
-**Tech Stack:** Python >= 3.10, flet>=1.0 (verified: latest 1.0.5, `requires_python >=3.10`), Pillow (unchanged), pytest, ruff, PyInstaller via `flet pack`.
+**Tech Stack:** Python >= 3.13, flet>=1.2.3, Pillow (unchanged), pytest, ruff, PyInstaller via `flet pack`.
 
 **Spec:** `docs/superpowers/specs/2026-10-26-imagecategorizer-flet-v3-design.md` — binding; this plan argues from it.
 
 ## Global Constraints
 
-- Python floor: **>= 3.10** (flet 1.x constraint; verified from PyPI `requires_python`). CI matrix 3.10–3.14.
+- Python floor: **>= 3.13**. CI matrix 3.13–3.14.
 - Runtime deps: **only `flet>=1.0` and `Pillow>=10`**. No other third-party runtime imports.
 - Verified Flet 1.x API (doc-sourced 2026-10-26, URLs in research report): entry = `ft.run(main)` with `def main(page: ft.Page)`; image fit property = `fit=ft.BoxFit.CONTAIN` (NOT `ft.ImageFit`); gestures = `ft.GestureDetector` with `on_scale_start/on_scale_update/on_pan_start/on_pan_update/on_scroll` (NOT `ft.ScaleGestureDetector`); snacks = `page.show_dialog(ft.SnackBar(ft.Text(...)))`; theme = `page.theme_mode = ft.ThemeMode.LIGHT|DARK|SYSTEM`; directory pick = `await ft.FilePicker().get_directory_path()` (raises `FletUnsupportedPlatformException` in web mode — guard with `page.web`).
 - `KeyboardEvent` fields: `e.key: str` (pattern `"S"` verified; digits unverified — treat labels case-insensitively and accept both digit labels), plus `e.shift/e.ctrl/e.alt/e.meta`.
-- Pure-logic rule: nothing under `image_categorizer/` may `import flet` except in `ui/`; `model.py`, `categorizer.py`, `metadata.py` are byte-unchanged (save for `settings`-schema touches nowhere else).
-- Naming preserved: PyPI `imagecategorizer`, import `image_categorizer`, console script `imagecategorizer` (desktop), `imagecategorizer --web` serves web.
+- Pure-logic rule: nothing under `imagecategorizer/` may `import flet` except in `ui/`; `model.py`, `categorizer.py`, `metadata.py` are byte-unchanged (save for `settings`-schema touches nowhere else).
+- Naming preserved: PyPI `imagecategorizer`, import `imagecategorizer`, console script `imagecategorizer` (desktop), `imagecategorizer --web` serves web.
 - Keybinds: `1`–`9` categories, `s` skip, `u` undo, `r` rotate, `i` metadata, `f` filter focus.
 - Tag/push/publish steps are operator-only; implementers never push or tag.
 - CI runs `pytest` + `ruff` logic tests only — no `flet test` (needs Flutter SDK), no GUI launch. Proof of UI-correctness is controller unit tests + import-level checks + doc-grounded review.
@@ -64,27 +64,27 @@ if not page.web:
 
 **Files:**
 - Modify: `pyproject.toml`
-- Create: `image_categorizer/__main__.py`
+- Create: `imagecategorizer/__main__.py`
 - Create: `main.py`
 
 **Interfaces:**
 - Consumes: nothing yet (entry is a stub shell that does not build the UI in this task).
-- Produces: console script `imagecategorizer [--web]` dispatches to `image_categorizer.__main__:main`; root `main.py` = launcher used by `flet pack` in Task 9.
+- Produces: console script `imagecategorizer [--web]` dispatches to `imagecategorizer.__main__:main`; root `main.py` = launcher used by `flet pack` in Task 9.
 
 - [ ] **Step 1: Edit `pyproject.toml`** — set exactly:
-  - `requires-python = ">=3.10"` (was >=3.9)
+  - `requires-python = ">=3.13"` (was >=3.9)
   - `dependencies = ["flet>=1.0", "Pillow>=10"]`
-  - dynamic version block unchanged (`version = { attr = "image_categorizer.__version__" }`)
-  - `[project.scripts] imagecategorizer = "image_categorizer.__main__:main"`
-  - bump `image_categorizer/__init__.py` to `__version__ = "0.3.0"`
-- [ ] **Step 2: Create `image_categorizer/__main__.py`**:
+  - dynamic version block unchanged (`version = { attr = "imagecategorizer.__version__" }`)
+  - `[project.scripts] imagecategorizer = "imagecategorizer.__main__:main"`
+  - bump `imagecategorizer/__init__.py` to `__version__ = "0.3.0"`
+- [ ] **Step 2: Create `imagecategorizer/__main__.py`**:
 
 ```python
 import sys
 
 
 def main():
-    from image_categorizer.ui.app import main_page
+    from imagecategorizer.ui.app import main_page
 
     web = "--web" in sys.argv[1:]
     import flet as ft
@@ -102,13 +102,13 @@ if __name__ == "__main__":
 - [ ] **Step 3: Create root `main.py` — launcher for flet pack (Task 9 uses it):**
 
 ```python
-from image_categorizer.__main__ import main
+from imagecategorizer.__main__ import main
 
 if __name__ == "__main__":
     main()
 ```
 
-  Note: `image_categorizer.ui.app` does not exist yet — this task lands as `DONE_WITH_CONCERNS` if `pip install -e .` builds but the console script fails expecting the UI (documented concern; fixed by Task 4).
+  Note: `imagecategorizer.ui.app` does not exist yet — this task lands as `DONE_WITH_CONCERNS` if `pip install -e .` builds but the console script fails expecting the UI (documented concern; fixed by Task 4).
 - [ ] **Step 4: Verify** — `pip install -e .`, then:
   `python -c "import flet as ft; print(ft.AppView.FLET_APP, ft.AppView.WEB_BROWSER); print(ft.run)"` (run inside the builder's shell; expected: prints `AppView.FLET_APP AppView.WEB_BROWSER` and a function repr; if the enum members differ, STOP → return NEEDS_CONTEXT with the actual members).
 - [ ] **Step 5: Commit** — `feat: package skeleton for Flet rewrite (entry, launcher, pyproject)`.
@@ -116,7 +116,7 @@ if __name__ == "__main__":
 ### Task 2: settings.py rewrite — new schema
 
 **Files:**
-- Modify: `image_categorizer/settings.py`
+- Modify: `imagecategorizer/settings.py`
 - Modify: `tests/test_settings.py`
 - Create: nothing else.
 
@@ -152,7 +152,7 @@ from pathlib import Path
 
 import pytest
 
-from image_categorizer import settings
+from imagecategorizer import settings
 
 
 def _monkeypatched_file(tmp_path, monkeypatch):
@@ -289,11 +289,11 @@ def clear_state(src: str):
 ### Task 3: Controller (framework-free glue)
 
 **Files:**
-- Create: `image_categorizer/controller.py`
+- Create: `imagecategorizer/controller.py`
 - Create: `tests/test_controller.py`
 
 **Interfaces:**
-- Consumes (existing, do not modify): `image_categorizer.model.SessionModel` — `images list, cursor, processed set, mode; load_images(dir)->int, current()->str|None, advance(path), remaining(), finished()`; `image_categorizer.categorizer.Categorizer(model, rename_pattern)` — `handle(category, source_dir)->Action, skip(source_dir)->Action, undo()->Action|None, undo_log deque`; `image_categorizer.metadata.describe(path)->str`; `image_categorizer.settings` functions from Task 2.
+- Consumes (existing, do not modify): `imagecategorizer.model.SessionModel` — `images list, cursor, processed set, mode; load_images(dir)->int, current()->str|None, advance(path), remaining(), finished()`; `imagecategorizer.categorizer.Categorizer(model, rename_pattern)` — `handle(category, source_dir)->Action, skip(source_dir)->Action, undo()->Action|None, undo_log deque`; `imagecategorizer.metadata.describe(path)->str`; `imagecategorizer.settings` functions from Task 2.
 - Produces (Task 4+ consumes):
 
 ```python
@@ -335,8 +335,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from image_categorizer.controller import Controller
-from image_categorizer import settings
+from imagecategorizer.controller import Controller
+from imagecategorizer import settings
 
 
 def _seed(tmp_path: Path, count: int = 2) -> Path:
@@ -423,16 +423,16 @@ def test_filter_via_thumbnails(tmp_path, monkeypatch):
 
   Note: implementer may modify assertion targets if the semantic under test is richer; report all adjustments.
 
-- [ ] **Step 2: Verify FAIL** (`ModuleNotFoundError: No module named 'image_categorizer.controller'`).
-- [ ] **Step 3: Implement `image_categorizer/controller.py`** — pure stdlib+core imports only, no flet:
+- [ ] **Step 2: Verify FAIL** (`ModuleNotFoundError: No module named 'imagecategorizer.controller'`).
+- [ ] **Step 3: Implement `imagecategorizer/controller.py`** — pure stdlib+core imports only, no flet:
 
 ```python
 import os
 from pathlib import Path
 
-from image_categorizer.model import IMG_EXTS, SessionModel
-from image_categorizer.categorizer import Categorizer
-from image_categorizer import settings as settings_mod
+from imagecategorizer.model import IMG_EXTS, SessionModel
+from imagecategorizer.categorizer import Categorizer
+from imagecategorizer import settings as settings_mod
 
 from PIL import Image as PILImage
 
@@ -499,22 +499,22 @@ class Controller:
 ```
 
   IMPORTANT: the above is a seed — complete it faithfully. The filter must narrow the view WITHOUT diverging from the underlying cursor (v2 semantics: filter hides completed images automatically because categorize advances; treat filter as pure name filter applied to `model.images[cursor:]`, i.e. thumbnails returns the filtered tail). `categorize/skip/undo` follow v2 order-of-mutations: read from `Categorizer` for actual implementation details; write to settings/state per v2 rules (state file written after every op; makedirs errors from add_category must not corrupt settings — settings write happens only after the directory exists).
-- [ ] **Step 4: Full suite green** (`pytest -v`), ruff clean (`ruff check image_categorizer tests`).
+- [ ] **Step 4: Full suite green** (`pytest -v`), ruff clean (`ruff check imagecategorizer tests`).
 - [ ] **Step 5: Commit** — `feat: framework-free controller glue for Flet UI`.
 
 ### Task 4: UI scaffold — page, AppBar, chips, action bar, filter
 
 **Files:**
-- Create: `image_categorizer/ui/__init__.py` (empty)
-- Create: `image_categorizer/ui/app.py`
-- Create: `image_categorizer/ui/imagearea.py` (created here as a stub consumed by Task 5, not wired into page until then — full stub content below)
+- Create: `imagecategorizer/ui/__init__.py` (empty)
+- Create: `imagecategorizer/ui/app.py`
+- Create: `imagecategorizer/ui/imagearea.py` (created here as a stub consumed by Task 5, not wired into page until then — full stub content below)
 - Create: `tests/test_ui_structure.py`
 
 **Interfaces:**
 - Consumes: `Controller` from Task 3 (exact methods above); task-2 settings constants.
 - Produces: `main_page(page: ft.Page)` entry (called by `__main__.py`; builds and registers everything); `page.session` stores: nothing (all state on the Controller object kept as `page.session`-free module-global keyed by page)? — NO: use a Controller instantiated inside `main_page` and passed to all sub-views explicitly. Sub-view modules expose: `build_app_bar(controller) -> ft.Control`, `build_chip_bar(controller) -> ft.Control`, `build_action_bar(controller) -> ft.Control`, `build_image_area(controller) -> ft.Control` (stub now; Task 5 fills it), `build_thumb_strip(controller) -> ft.Control` (stub), `build_meta_strip(controller) -> ft.Control` (stub). All sub-view builders live in `ui/app.py` in this task; Task 5/6 split them out — simplest and honest.
 
-- [ ] **Step 1: Create stub file `image_categorizer/ui/imagearea.py` (changed by Task 5)**:
+- [ ] **Step 1: Create stub file `imagecategorizer/ui/imagearea.py` (changed by Task 5)**:
 
 ```python
 import flet as ft
@@ -528,8 +528,8 @@ def build_image_area(controller):
 
 ```python
 def test_ui_imports():
-    from image_categorizer.ui import app
-    from image_categorizer.ui import imagearea
+    from imagecategorizer.ui import app
+    from imagecategorizer.ui import imagearea
     for fn in (
         app.build_app_bar,
         app.build_chip_bar,
@@ -542,21 +542,21 @@ def test_ui_imports():
 def test_controller_hot_path_ui_free():
     import ast
     from pathlib import Path
-    src = Path("image_categorizer/controller.py").read_text()
+    src = Path("imagecategorizer/controller.py").read_text()
     assert "import flet" not in src, "controller must stay framework-free"
 ```
 
 - [ ] **Step 3: Run `pytest tests/test_ui_structure.py`** — expect: pass of `test_controller_hot_path_ui_free`; FAIL on import (ui package missing) — then proceed.
-- [ ] **Step 4: Implement `image_categorizer/ui/app.py`** — verbatim skeleton (fills in Task 6 alongside):
+- [ ] **Step 4: Implement `imagecategorizer/ui/app.py`** — verbatim skeleton (fills in Task 6 alongside):
 
 ```python
 import os
 
 import flet as ft
 
-from image_categorizer.controller import Controller
-from image_categorizer import settings as settings_mod
-from image_categorizer.ui import imagearea
+from imagecategorizer.controller import Controller
+from imagecategorizer import settings as settings_mod
+from imagecategorizer.ui import imagearea
 
 
 def main_page(page: ft.Page):
@@ -614,7 +614,7 @@ def _snack(page, text):
 
 
 def _rotator():
-    from image_categorizer.ui import imagearea
+    from imagecategorizer.ui import imagearea
     imagearea.rotate_current()
 ```
 
@@ -623,13 +623,13 @@ def _rotator():
   - `build_chip_bar`: dynamic `ft.FilledButton` per `controller.categories()` with `key=f"cat_{i}"` and numeric badge text `f"{i+1} {name}"`; "+ Add category" opens `ft.AlertDialog` — implement now as a dedicated content page-`TextField` + confirm; on confirm `ok, msg = controller.add_category(name)`; on fail show snack with msg.
   - `build_action_bar`: `ft.Row` with: Mode toggle `ft.Switch`/FilledButton honoring `controller.settings["mode"]`, Subfolders toggle `ft.Switch`(persist `subfolders`), Skip button (`s`), Undo button (disabled when `not controller.can_undo()`), Filter `ft.TextField` bound to `controller.filter_text`.
   - `build_thumb_strip`, `build_meta_strip`: stubs returning empty `ft.Row()`/`ft.Container(height=0)` for THIS task.
-- [ ] **Step 5: Verify imports and f-free controller again.** `python -c "from image_categorizer.ui import app; import flet as ft; print('ok')"` and `pytest -q`.
+- [ ] **Step 5: Verify imports and f-free controller again.** `python -c "from imagecategorizer.ui import app; import flet as ft; print('ok')"` and `pytest -q`.
 - [ ] **Step 6: Commit** — `feat: flet UI scaffold (app bar, chips, actions, filter)`.
 
 ### Task 5: Image area — fit, zoom, pan, rotate
 
 **Files:**
-- Modify: `image_categorizer/ui/imagearea.py` (full implementation, replacing stub)
+- Modify: `imagecategorizer/ui/imagearea.py` (full implementation, replacing stub)
 
 **Interfaces:**
 - Consumes: `Controller.current_image()`; task-level cheat-sheet API (GestureDetector + Scale event fields verified above).
@@ -704,14 +704,14 @@ def refresh(controller):
   1. `python -c "import flet as ft; print([f for f in dir(ft.ScrollEvent)])"` output.
   2. `python -c "import flet as ft; print(ft.Image.scale, ft.Image.rotate)"` → runtime introspection of control properties.
   3. `python -c "import flet as ft; print(ft.Offset, ft.transform.Rotate)"` output.
-- [ ] **Step 3: `pytest -q` + `ruff check image_categorizer tests`** (both must include the new module; the `test_ui_structure` still passes).
+- [ ] **Step 3: `pytest -q` + `ruff check imagecategorizer tests`** (both must include the new module; the `test_ui_structure` still passes).
 - [ ] **Step 4: Commit** — `feat: image area with fit, scroll zoom, pan, pinch, rotate`.
 
 ### Task 6: Thumb strip + metadata strip + keybind parity + delete Tk UI
 
 **Files:**
-- Modify: `image_categorizer/ui/app.py` (fills `build_thumb_strip`, `build_meta_strip`, `_refresh`; removes the `_rotator` indirection only if Task 5 states a simpler module-level call)
-- Delete: `image_categorizer/app.py` (Tk), `image_categorizer/viewer.py` (Tk)
+- Modify: `imagecategorizer/ui/app.py` (fills `build_thumb_strip`, `build_meta_strip`, `_refresh`; removes the `_rotator` indirection only if Task 5 states a simpler module-level call)
+- Delete: `imagecategorizer/app.py` (Tk), `imagecategorizer/viewer.py` (Tk)
 - Create: `README.md` rewrite (new sections: install, run desktop / run web, keybind table, storage paths, packaging note)
 - Create: `tests/` additions only if controller gaps emerged
 
@@ -724,11 +724,11 @@ def refresh(controller):
   - `_thumb_jump`: `controller.jump_to(path)` — ADD this method to `controller.py` in this task (TDD micro-test in `tests/test_controller.py`: build 3 images, jump_to 3rd, assert `current_image() == 3rd`).
   - `build_meta_strip(controller)`: `ft.Text(controller.describe_current(), expand=False)` inside a `ft.Container(visible=controller.meta_shown)`; long text with newline: use `ft.Text(..., max_lines=None, selectable=True)`.
   - `_refresh(page, controller)` (called from every `_on_key` tail): call `imagearea.refresh(controller)`, rebuild the counter text, Undo button disabled-state, thumb strip contents (assign a professional minimal approach: re-`page.add(...)` is forbidden — mutate existing controls via stored refs/`page.update()`).
-- [ ] **Step 2: Delete `image_categorizer/app.py` and `image_categorizer/viewer.py`** (git rm).
+- [ ] **Step 2: Delete `imagecategorizer/app.py` and `imagecategorizer/viewer.py`** (git rm).
 - [ ] **Step 3: Rewrite `README.md`** fully (Install pip/running desktop/web via `flet run --web` or `imagecategorizer --web`, keybind table matching Task 4, storage paths from Task 2, packaging typed briefly; remove v2 Tk references).
 - [ ] **Step 4: Import smoke (desktop-free proof)**:
-  `python -c "from image_categorizer.__main__ import main; import ast; [ast.parse(open(f).read()) for f in ('image_categorizer/ui/app.py','image_categorizer/ui/imagearea.py')]; print('scaffold ok')"`.
-  `pytest -q` and `ruff check image_categorizer tests` — all green.
+  `python -c "from imagecategorizer.__main__ import main; import ast; [ast.parse(open(f).read()) for f in ('imagecategorizer/ui/app.py','imagecategorizer/ui/imagearea.py')]; print('scaffold ok')"`.
+  `pytest -q` and `ruff check imagecategorizer tests` — all green.
 - [ ] **Step 5: Commit** — `feat: complete Flet app (thumb strip, meta strip, keybinds); remove Tkinter UI`.
 
 ### Task 7: CI update
@@ -738,9 +738,9 @@ def refresh(controller):
 
 **Interfaces:** none.
 
-- [ ] **Step 1: Update `ci.yml`**: matrix `["3.10","3.11","3.12","3.13","3.14"]`; `pip install -e . ruff pytest` line unchanged; checkout/setup-python at `@v7` (latest, as of 2026-10). No `flet test` step.
-- [ ] **Step 2:** Local rehearsal: `pip install -e . ruff pytest && ruff check image_categorizer tests && pytest -q`.
-- [ ] **Step 3: Commit** — `ci: python 3.10-3.14 matrix for Flet rewrite`.
+- [ ] **Step 1: Update `ci.yml`**: matrix `["3.13","3.14"]`; `pip install -e . ruff pytest` line unchanged; checkout/setup-python at `@v7` (latest, as of 2026-10). No `flet test` step.
+- [ ] **Step 2:** Local rehearsal: `pip install -e . ruff pytest && ruff check imagecategorizer tests && pytest -q`.
+- [ ] **Step 3: Commit** — `ci: python 3.13-3.14 matrix for Flet rewrite`.
 
 ### Task 8: Release workflow — Flet packaging
 
@@ -781,7 +781,7 @@ Then upload artifact `exe` (path `imagecategorizer.exe`).
   3. Storage: `~/.imagecategorizer/settings.json` (keys listed verbatim from Task 2 DEFAULTS) and per-directory `.imagecategorizer-state.json` (`{"cursor", "processed"}`).
   4. Web caveat: directory/file access resolves on the server machine; directory picker disabled in web mode.
   5. Packaging: releases provide exe + AppImage; PyPI wheel for normal install.
-- [ ] **Step 3: Full gate locally:** `pytest -v` + `ruff check image_categorizer tests` + `python -c "from image_categorizer.__main__ import main; print('entry ok')"` + full-suite run — all green.
+- [ ] **Step 3: Full gate locally:** `pytest -v` + `ruff check imagecategorizer tests` + `python -c "from imagecategorizer.__main__ import main; print('entry ok')"` + full-suite run — all green.
 - [ ] **Step 4: Commit** — `docs: README for Flet rewrite`.
 
 ---
@@ -791,4 +791,4 @@ Then upload artifact `exe` (path `imagecategorizer.exe`).
 - `flet test` integration tests (need Flutter SDK in runner) — revisit later only if the operator asks.
 - Mobile builds (`flet build`), database-backed history, gallery beyond 12 thumbs, i18n.
 - v2→v3 settings migration importer.
-- Python floor string "3.10" codec concerns: `image_categorizer/__init__.py` declares `__version__ = "0.3.0"` in Task 1.
+- Python floor string "3.10" codec concerns: `imagecategorizer/__init__.py` declares `__version__ = "0.3.0"` in Task 1.
