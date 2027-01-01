@@ -2,7 +2,7 @@ import imagecategorizer
 
 
 def test_package_exports_version():
-    assert imagecategorizer.__version__ == "0.3.0"
+    assert imagecategorizer.__version__ == "1.0.0"
 
 
 def test_app_module_exposes_main():
