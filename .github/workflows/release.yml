@@ -16,7 +16,7 @@ jobs:
           python-version: "3.13"
       - run: pip install build
       - run: python -m build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels
           path: dist/*
@@ -30,7 +30,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wheels
           path: dist
@@ -45,7 +45,7 @@ jobs:
           python-version: "3.13"
       - run: pip install . pyinstaller
       - run: flet pack -y -n imagecategorizer main.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: exe
           path: dist/imagecategorizer.exe
@@ -175,7 +175,7 @@ jobs:
           EOF
           rpmbuild -bb --define "_topdir $TOPDIR" "$TOPDIR/SPECS/imagecategorizer.spec"
           cp "$TOPDIR"/RPMS/x86_64/*.rpm release-out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-packages
           path: release-out/*
@@ -186,10 +186,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             artifacts/exe/imagecategorizer.exe
