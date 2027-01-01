@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from image_categorizer import settings
-from image_categorizer.controller import Controller
+from imagecategorizer import settings
+from imagecategorizer.controller import Controller
 
 
 def _seed(tmp_path: Path, count: int = 2) -> Path:

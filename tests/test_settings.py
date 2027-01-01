@@ -1,6 +1,6 @@
 import json
 
-from image_categorizer import settings
+from imagecategorizer import settings
 
 
 def _monkeypatched_file(tmp_path, monkeypatch):

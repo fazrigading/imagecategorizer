@@ -6,7 +6,7 @@ Supersedes the Tkinter UI layer; the GUI-framework constraint ("Tkinter only") f
 
 ## Goal
 
-Rewrite the app fully on the Flet framework (1.0.x, Python >= 3.10): same core triage workflow, 100% replaced UI, with a modern Material 3 look and light extras. Ship as one codebase that runs as a desktop app and as a self-hosted web app.
+Rewrite the app fully on the Flet framework (1.2.x, Python >= 3.13): same core triage workflow, 100% replaced UI, with a modern Material 3 look and light extras. Ship as one codebase that runs as a desktop app and as a self-hosted web app.
 
 ## Scope decisions (user-confirmed)
 
@@ -26,12 +26,12 @@ Rewrite the app fully on the Flet framework (1.0.x, Python >= 3.10): same core t
 
 | Layer | Module | Status |
 |---|---|---|
-| Session model | `image_categorizer/model.py` | kept, unchanged |
-| File ops | `image_categorizer/categorizer.py` | kept, unchanged |
-| Storage | `image_categorizer/settings.py` | rewritten (new schema/format, same module name) |
-| Metadata | `image_categorizer/metadata.py` | kept, unchanged (used by the Flet panel) |
-| Old Tk UI | `image_categorizer/app.py`, `image_categorizer/viewer.py` | deleted |
-| New Flet UI | `image_categorizer/ui/*.py` | new (controller + views) |
+| Session model | `imagecategorizer/model.py` | kept, unchanged |
+| File ops | `imagecategorizer/categorizer.py` | kept, unchanged |
+| Storage | `imagecategorizer/settings.py` | rewritten (new schema/format, same module name) |
+| Metadata | `imagecategorizer/metadata.py` | kept, unchanged (used by the Flet panel) |
+| Old Tk UI | `imagecategorizer/app.py`, `imagecategorizer/viewer.py` | deleted |
+| New Flet UI | `imagecategorizer/ui/*.py` | new (controller + views) |
 | Entry | `run.py`, `__main__`-safe console script | rewritten for Flet |
 
 The pure-logic modules must not import `flet`; the UI layer must contain all framework code. Tests keep exercising the pure modules directly.
@@ -53,7 +53,7 @@ The pure-logic modules must not import `flet`; the UI layer must contain all fra
 
 ### Controller
 
-`image_categorizer/ui/controller.py`: a plain-Python class owning `SessionModel` + `Categorizer` + a small state bag (filter text, theme, metadata-shown, viewer scale/offset) and methods `open_directory`, `categorize(idx)`, `skip`, `undo`, `rotate`, `toggle_*`, `current_image()` (fit-encoded for display), `refresh_strip()`. The view translates controller state into Flet controls; rebuilds are single-page diffs via `page.update()`. All file ops and state writes flow through the controller — views never touch the core directly.
+`imagecategorizer/ui/controller.py`: a plain-Python class owning `SessionModel` + `Categorizer` + a small state bag (filter text, theme, metadata-shown, viewer scale/offset) and methods `open_directory`, `categorize(idx)`, `skip`, `undo`, `rotate`, `toggle_*`, `current_image()` (fit-encoded for display), `refresh_strip()`. The view translates controller state into Flet controls; rebuilds are single-page diffs via `page.update()`. All file ops and state writes flow through the controller — views never touch the core directly.
 
 ### Persistence (new format)
 
@@ -71,7 +71,7 @@ The pure-logic modules must not import `flet`; the UI layer must contain all fra
 - PyPI package `imagecategorizer` (dynamic version), console script `imagecategorizer` (desktop view by default; `imagecategorizer --web` serves web).
 - Package deps: `flet>=1.0` (+ Pillow). Note: flet depends on its internal Flutter assets, installed through pip distribution only.
 - Release pipeline on `v*` tags: PyPI (trusted publish), Windows exe (`flet pack` / `flet build windows` — plan researches and selects exact commands; both output a single executable), Linux AppImage (either from `flet pack` binary wrapped by appimagetool, or `flet build linux`). One file per target, same upload contract as v2 workflow otherwise.
-- CI runs pytest + ruff on Python 3.10–3.14 matrix (floor moved to 3.10 per flet 1.0 constraints).
+- CI runs pytest + ruff on Python 3.13–3.14 matrix (floor moved to 3.13 per `pyproject.toml`).
 
 ### Error handling
 

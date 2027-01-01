@@ -1,6 +1,6 @@
 import os
 
-from image_categorizer.model import SessionModel
+from imagecategorizer.model import SessionModel
 
 
 def test_load_images_filters_and_sorts(tmp_path):
@@ -46,7 +46,7 @@ def test_finished_when_cursor_at_end(tmp_path):
 
 
 def test_is_image():
-    from image_categorizer.model import is_image
+    from imagecategorizer.model import is_image
 
     assert is_image("x.JPG")
     assert is_image("x.jfif")

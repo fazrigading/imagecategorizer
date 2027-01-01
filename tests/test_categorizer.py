@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from image_categorizer.categorizer import Categorizer
-from image_categorizer.model import SessionModel
+from imagecategorizer.categorizer import Categorizer
+from imagecategorizer.model import SessionModel
 
 
 def _workspace(tmp_path):
