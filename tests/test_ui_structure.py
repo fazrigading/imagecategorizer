@@ -37,8 +37,10 @@ def test_ui_states_and_msgpack_serialization():
         theme_mode = None
         web = False
         on_keyboard_event = None
-        services = []
-        controls = []
+
+        def __init__(self):
+            self.services = []
+            self.controls = []
 
         def add(self, *c):
             self.controls.extend(c)
